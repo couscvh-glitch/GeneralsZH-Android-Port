@@ -491,12 +491,25 @@ StdBIGFileSystem::~StdBIGFileSystem() {
 void StdBIGFileSystem::init() {
 	DEBUG_ASSERTCRASH(TheLocalFileSystem != nullptr, ("TheLocalFileSystem must be initialized before TheArchiveFileSystem."));
 	if (TheLocalFileSystem == nullptr) {
+		fprintf(stderr, "[gxbig] ERROR: TheLocalFileSystem is nullptr in StdBIGFileSystem::init()\n");
 		return;
 	}
 
+#if defined(__ANDROID__)
+	char cwdBuf[1024] = { 0 };
+	if (getcwd(cwdBuf, sizeof(cwdBuf)) != nullptr) {
+		fprintf(stderr, "[gxbig] Android CWD at init: '%s'\n", cwdBuf);
+	}
+#endif
+
 	AsciiString primaryAssetsDirectory;
 	const Bool loadedPrimaryAssets = loadPrimaryGameAssets(this, &primaryAssetsDirectory);
+	if (!loadedPrimaryAssets) {
+		fprintf(stderr, "[gxbig] ERROR: No BIG files loaded for primary game assets! Check CNC_GENERALS_ZH_PATH / selected game folder.\n");
+		fflush(stderr);
+	}
 	DEBUG_ASSERTCRASH(loadedPrimaryAssets, ("No BIG files were loaded for the primary game assets."));
+
 
 	// GeneralsX @bugfix felipebraz 23/03/2026 Propagate the resolved asset root to the local file system.
 	// On Linux/macOS the binary cwd and the game data directory (asset root) are separate. Loose files like
